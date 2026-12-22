@@ -31,7 +31,7 @@
 - USB/模组驱动：`kmod-usb-net-cdc-mbim/cdc-ncm/huawei-cdc-ncm/rndis`、`kmod-usb-serial-qualcomm`、`kmod-usb-acm`、`kmod-usb-ehci`、`kmod-usb2`、`kmod-rtc-pcf8563`
 - 工具：`coreutils`、`curl`、`jq`、`htop`、`nano`、`ip-full`、`iw`、`xxd`、`usbutils`、`ubi-utils`、`uboot-envtools` 等
 
-工作流会自动追加 `feeds.conf.default` 的 `qmodem`、`momo` 两个 feed 源后再 `feeds update/install`。旧的 `kmod-usb-net-qmi-wwan` / `uqmi` / `wwan` 已移除（由 qmodem feed 的 `kmod-qmi_wwan_f/q/s` + `quectel-CM-5G-M` 取代）。
+工作流会自动追加 `feeds.conf.default` 的 `qmodem`、`momo` 两个 feed 源（已用 `^<commit>` 锁定：qmodem `cf4185da37e4b4c55d91508b359baaccb0ed8a86`、momo `201584dde933e9b1b094bca313719466cd1a3910`）后再 `feeds update/install`。旧的 `kmod-usb-net-qmi-wwan` / `uqmi` / `wwan` 已移除（由 qmodem feed 的 `kmod-qmi_wwan_f/q/s` + `quectel-CM-5G-M` 取代）。
 
 ## 使用方法
 
