@@ -85,6 +85,9 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
           make defconfig
+          # qmodem/momo 是第三方 feed，官方下载站没有对应仓库目录（404）；从 distfeeds.list 生成里剔除，避免设备上 apk 报错
+          sed -i 's/\$(foreach feed,\$(FEEDS_AVAILABLE), \\/$(foreach feed,$(filter-out qmodem momo,$(FEEDS_AVAILABLE)), \\/' include/feeds.mk
+          grep -q 'filter-out qmodem momo' include/feeds.mk
 
       - name: 📥 Download packages
         run: |

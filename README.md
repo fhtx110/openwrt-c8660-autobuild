@@ -31,6 +31,8 @@
 - USB/模组驱动：`kmod-usb-net-cdc-mbim/cdc-ncm/huawei-cdc-ncm/rndis`、`kmod-usb-serial-qualcomm`、`kmod-usb-acm`、`kmod-usb-ehci`、`kmod-usb2`、`kmod-rtc-pcf8563`
 - 工具：`coreutils`、`curl`、`jq`、`htop`、`nano`、`ip-full`、`iw`、`xxd`、`usbutils`、`ubi-utils`、`uboot-envtools` 等
 
+工作流会在 `include/feeds.mk` 的 `FeedSourcesAppendAPK` 里用 `$(filter-out qmodem momo, $(FEEDS_AVAILABLE))` 剔除 qmodem/momo 的 distfeeds 条目（第三方 feed 无官方仓库 URL，保留会 404），并强制保留 qmodem/momo 插件本体（已锁 commit）。
+
 工作流会在 `feeds.conf.default` 中写死全部 7 个 feed 的 `^<commit>` 锁定（官方 packages/luci/routing/telephony/video 对齐官方 25.12.6 在线包索引快照：packages `3f99037d1a0bccb30adcf0e134bacd91b73c8f0d`、luci `53873665469e2444ba9fd73d7c460238a60c3cc6`、routing `bfe1c696846e6c5bf69df97d155f639879cf9729`、telephony `c58ec5a6703966dcccb53d0919698c8aba3a9ef5`、video `094bf58da6682f895255a35a84349a79dab4bf95`；第三方 qmodem `cf4185da37e4b4c55d91508b359baaccb0ed8a86`、momo `201584dde933e9b1b094bca313719466cd1a3910`）后再 `feeds update/install`。旧的 `kmod-usb-net-qmi-wwan` / `uqmi` / `wwan` 已移除（由 qmodem feed 的 `kmod-qmi_wwan_f/q/s` + `quectel-CM-5G-M` 取代）。
 
 ## 使用方法
