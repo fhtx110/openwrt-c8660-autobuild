@@ -1,0 +1,141 @@
+name: OpenWrt 25.12 Builder (nradio_c8-660)
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: 'OpenWrt 源码仓库'
+        required: true
+        type: string
+        default: 'https://github.com/openwrt/openwrt.git'
+      ref:
+        description: '分支/tag/commit'
+        required: true
+        type: string
+        default: 'v25.12.6'
+      release:
+        description: '是否发布编译产物到 Release'
+        required: false
+        type: boolean
+        default: true
+
+env:
+  TZ: Asia/Shanghai
+
+jobs:
+  build:
+    name: 🔨 Build OpenWrt 25.12 (nradio_c8-660)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: 🙌 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🪠 Free Disk Space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: 🛠️ Init Environment
+        run: |
+          sudo -E apt-get -qq update
+          sudo -E apt-get -qq install -y --no-install-recommends \
+            ack antlr3 asciidoc autoconf automake autopoint binutils bison \
+            build-essential bzip2 ccache clang cmake cpio curl \
+            device-tree-compiler ecj fastjar flex gawk gettext \
+            gcc-multilib g++-multilib git gperf haveged help2man intltool \
+            lib32gcc-s1 libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev \
+            libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev \
+            libreadline-dev libssl-dev libtool libyaml-dev libz-dev lld llvm \
+            lrzsz mkisofs msmtp nano ninja-build p7zip p7zip-full patch pkgconf \
+            python3 python3-pip python3-ply python3-venv python3-docutils \
+            python3-pyelftools qemu-utils re2c rsync scons squashfs-tools \
+            subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd \
+            zlib1g-dev zstd
+          sudo timedatectl set-timezone "$TZ"
+
+      - name: 🪜 Clone OpenWrt source
+        run: |
+          git clone -b "${{ inputs.ref }}" --depth=1 --filter=blob:none "${{ inputs.repo }}" openwrt
+          cd openwrt
+          echo "SOURCE_COMMIT=$(git log -1 --format=%h)" >> $GITHUB_ENV
+          echo "SOURCE_DESC=$(git describe --tags --always)" >> $GITHUB_ENV
+
+      - name: 🧩 Apply nradio_c8-660 DTS & device definition
+        run: |
+          cp -f target/linux/mediatek/dts/mt7981b-nradio-c8-660.dts openwrt/target/linux/mediatek/dts/
+          if ! grep -q "Device/nradio_c8-660" openwrt/target/linux/mediatek/image/filogic.mk; then
+            cat target/linux/mediatek/image/nradio_c8-660.mk >> openwrt/target/linux/mediatek/image/filogic.mk
+          fi
+
+      - name: 🧬 Update & Install feeds
+        run: |
+          cd openwrt
+          cp -f "$GITHUB_WORKSPACE/config/25.12.6-nradio_c8-660.config" .config
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+          make defconfig
+
+      - name: 📥 Download packages
+        run: |
+          cd openwrt
+          make download -j$(nproc)
+
+      - name: 🔨 Compile Firmware
+        run: |
+          cd openwrt
+          if ! make -j$(nproc); then
+            echo "⚠️ multi-threaded failed, retrying single-threaded..."
+            make -j1 V=s
+          fi
+
+      - name: 📦 Collect artifacts
+        run: |
+          mkdir -p $GITHUB_WORKSPACE/firmware_collection
+          cp -fv openwrt/bin/targets/mediatek/filogic/*nradio_c8-660* $GITHUB_WORKSPACE/firmware_collection/ || true
+          cp -fv openwrt/bin/targets/mediatek/filogic/sha256sums $GITHUB_WORKSPACE/firmware_collection/ || true
+          ls -la $GITHUB_WORKSPACE/firmware_collection
+
+      - name: 🪄 Upload Binaries (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenWrt_25.12_nradio_c8-660_${{ env.SOURCE_COMMIT }}
+          path: ${{ github.workspace }}/firmware_collection/*
+
+      - name: 📌 Generate Release Tag
+        id: tag
+        if: inputs.release == true || inputs.release == 'true'
+        run: |
+          BUILD_TIME=$(date +"%Y%m%d-%H%M")
+          RELEASE_TAG="OpenWrt-25.12-${BUILD_TIME}"
+          echo "release_tag=$RELEASE_TAG" >> $GITHUB_OUTPUT
+          cat > release.txt << EOF
+          ## 📦 OpenWrt 25.12 Firmware (nradio_c8-660)
+
+          **🏷️ Release:** $RELEASE_TAG
+          **🌿 Source:** ${{ inputs.repo }} @ ${{ inputs.ref }} ($SOURCE_DESC)
+          **📱 Device:** nradio_c8-660 (NRadio C8-660, MT7981, SPI-NAND single system)
+          **📅 Build Date:** $(date +"%Y-%m-%d %H:%M:%S")
+
+          ## 📥 Files
+          - \`openwrt-mediatek-filogic-nradio_c8-660-squashfs-factory.bin\` — 原厂 U-Boot 恢复/刷写
+          - \`openwrt-mediatek-filogic-nradio_c8-660-squashfs-sysupgrade.bin\` — OpenWrt 系统升级
+          - \`openwrt-mediatek-filogic-nradio_c8-660-initramfs-kernel.bin\` — RAM 试机
+          EOF
+
+      - name: 📤 Upload to Release
+        if: steps.tag.outputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.release_tag }}
+          body_path: release.txt
+          files: ${{ github.workspace }}/firmware_collection/*

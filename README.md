@@ -10,6 +10,22 @@
 
 ---
 
+## OpenWrt 25.12 在线编译（nradio_c8-660 / C8-660 单系统 SPI-NAND）
+
+工作流：`.github/workflows/openwrt-25.12-builder.yml`
+
+- 源码：OpenWrt 官方（默认 `https://github.com/openwrt/openwrt.git` @ `v25.12.6`，可在触发时修改 repo/ref）
+- 设备：`nradio_c8-660`（NRadio C8-660 单系统，MT7981B，SPI-NAND 512MB）
+- 板级文件：
+  - `target/linux/mediatek/dts/mt7981b-nradio-c8-660.dts`
+  - `target/linux/mediatek/image/nradio_c8-660.mk`（编译时追加到 `target/linux/mediatek/image/filogic.mk`）
+  - `config/25.12.6-nradio_c8-660.config`
+- 用法：Actions → `OpenWrt 25.12 Builder (nradio_c8-660)` → Run workflow
+- 产物：Artifacts 或 Release 中的 `openwrt-mediatek-filogic-nradio_c8-660-*.bin`（squashfs-factory / squashfs-sysupgrade / initramfs-kernel）
+- 说明：`KERNEL_IN_UBI=1`，只写 ubi 分区，不触碰 BL2/FIP；原厂 U-Boot 负责注入 512MB 内存节点
+
+---
+
 ## immortalwrt 源码
 
 编译自 https://github.com/padavanonly/immortalwrt-mt798x-6.6 ，兼容 Cudy Tr3000 128M 新 flash
