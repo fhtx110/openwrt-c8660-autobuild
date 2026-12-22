@@ -80,6 +80,7 @@ jobs:
       - name: 🧬 Update & Install feeds
         run: |
           cd openwrt
+          grep -q "src-git qmodem" feeds.conf.default || printf 'src-git qmodem https://github.com/FUjr/QModem.git\nsrc-git momo https://github.com/nikkinikki-org/OpenWrt-momo.git\n' >> feeds.conf.default
           cp -f "$GITHUB_WORKSPACE/config/25.12.6-nradio_c8-660.config" .config
           ./scripts/feeds update -a
           ./scripts/feeds install -a

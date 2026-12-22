@@ -19,6 +19,20 @@
 - `target/linux/mediatek/dts/mt7981b-nradio-c8-660.dts` — 板级 DTS（SPI-NAND 单系统）
 - `target/linux/mediatek/image/nradio_c8-660.mk` — 设备定义（编译时追加到 `filogic.mk`）
 
+
+## 功能集（对齐在用固件）
+
+当前 `config/25.12.6-nradio_c8-660.config` 已按现网在用固件（OpenWrt 25.12.6 r33311，231 个包）对齐，出包包含：
+
+- LuCI Web 管理（`luci`、`luci-mod-*`、`luci-app-firewall`、`luci-app-package-manager`、`luci-theme-bootstrap`、`uhttpd` + `uhttpd-mod-ubus`）
+- QModem 5G 模组栈（feeds: `qmodem` = https://github.com/FUjr/QModem.git）：`qmodem`、`qmodem-seal`、`qmodem-settings`、`qmodem-smsd`、`luci-app-qmodem-next`、`modem_scan`、`quectel-CM-5G-M`、`sms-forwarder-next`、`sms-tool_q`、`tom_modem`、`ubus-at-daemon`、`kmod-qmi_wwan_f/q/s`
+- momo + sing-box 透明代理（feeds: `momo` = https://github.com/nikkinikki-org/OpenWrt-momo.git）：`momo`、`luci-app-momo`、`sing-box`、`kmod-tun`、`kmod-nft-tproxy` 等
+- Airoha EN8811H 2.5G PHY 驱动与固件（`kmod-phy-airoha-en8811h`、`airoha-en8811h-firmware`）
+- USB/模组驱动：`kmod-usb-net-cdc-mbim/cdc-ncm/huawei-cdc-ncm/rndis`、`kmod-usb-serial-qualcomm`、`kmod-usb-acm`、`kmod-usb-ehci`、`kmod-usb2`、`kmod-rtc-pcf8563`
+- 工具：`coreutils`、`curl`、`jq`、`htop`、`nano`、`ip-full`、`iw`、`xxd`、`usbutils`、`ubi-utils`、`uboot-envtools` 等
+
+工作流会自动追加 `feeds.conf.default` 的 `qmodem`、`momo` 两个 feed 源后再 `feeds update/install`。旧的 `kmod-usb-net-qmi-wwan` / `uqmi` / `wwan` 已移除（由 qmodem feed 的 `kmod-qmi_wwan_f/q/s` + `quectel-CM-5G-M` 取代）。
+
 ## 使用方法
 
 1. 打开 Actions → **OpenWrt 25.12 Builder (nradio_c8-660)** → Run workflow

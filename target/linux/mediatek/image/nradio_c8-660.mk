@@ -6,8 +6,8 @@ define Device/nradio_c8-660
   DEVICE_DTS_DIR := ../dts
   SUPPORTED_DEVICES := nradio,c8-660
   DEVICE_PACKAGES := kmod-mt7915e kmod-mt7981-firmware mt7981-wo-firmware \
-   kmod-usb-serial-option kmod-usb-net-cdc-ether kmod-usb-net-qmi-wwan \
-   kmod-usb3 uqmi
+   kmod-usb-serial-option kmod-usb-net-cdc-ether \
+   kmod-usb3 kmod-phy-airoha-en8811h airoha-en8811h-firmware
   UBINIZE_OPTS := -E 5
   BLOCKSIZE := 128k
   PAGESIZE := 2048
