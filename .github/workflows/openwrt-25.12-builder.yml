@@ -81,7 +81,8 @@ jobs:
         run: |
           cd openwrt
           printf 'src-git packages https://git.openwrt.org/feed/packages.git^3f99037d1a0bccb30adcf0e134bacd91b73c8f0d\nsrc-git luci https://git.openwrt.org/project/luci.git^53873665469e2444ba9fd73d7c460238a60c3cc6\nsrc-git routing https://git.openwrt.org/feed/routing.git^bfe1c696846e6c5bf69df97d155f639879cf9729\nsrc-git telephony https://git.openwrt.org/feed/telephony.git^c58ec5a6703966dcccb53d0919698c8aba3a9ef5\nsrc-git video https://github.com/openwrt/video.git^094bf58da6682f895255a35a84349a79dab4bf95\nsrc-git qmodem https://github.com/FUjr/QModem.git^cf4185da37e4b4c55d91508b359baaccb0ed8a86\nsrc-git momo https://github.com/nikkinikki-org/OpenWrt-momo.git^201584dde933e9b1b094bca313719466cd1a3910\n' > feeds.conf.default
-          cp -f "$GITHUB_WORKSPACE/config/25.12.6-nradio_c8-660.config" .config
+          # 注意：./scripts/feeds update -a 结尾会调 refresh_config()：若此时 .config 已存在、package/feeds 还没建，
+          # 它会静默跑一遍 defconfig，把 feeds 包从 .config 里清掉（上次只出 178 包的根因）。所以 .config 必须在 install 之后再放。
           ./scripts/feeds update -a
           ./scripts/feeds install -a
           # 校验 feeds 软链确实建立；缺失时重试一次，仍缺则中止构建
@@ -96,6 +97,7 @@ jobs:
             echo "❌ package/feeds 缺失：feeds install -a 未生效，中止构建"
             exit 1
           fi
+          cp -f "$GITHUB_WORKSPACE/config/25.12.6-nradio_c8-660.config" .config
           make defconfig
           echo "== defconfig 后 CONFIG_PACKAGE_*=y: $(grep -c '^CONFIG_PACKAGE_.*=y$' .config) =="
           grep -E '^CONFIG_PACKAGE_(luci|luci-base|luci-mod-admin-full|qmodem|momo|sing-box|curl|jq)=' .config || true
