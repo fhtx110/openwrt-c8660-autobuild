@@ -84,7 +84,25 @@ jobs:
           cp -f "$GITHUB_WORKSPACE/config/25.12.6-nradio_c8-660.config" .config
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+          # 校验 feeds 软链确实建立；缺失时重试一次，仍缺则中止构建
+          for i in 1 2; do
+            if [ -d package/feeds/luci/luci-base ] && [ -d package/feeds/qmodem/qmodem ]; then
+              break
+            fi
+            echo "⚠️ package/feeds 未建立（feeds install -a 未生效），重试第 $i 次..."
+            ./scripts/feeds install -a -f || true
+          done
+          if [ ! -d package/feeds/luci/luci-base ] || [ ! -d package/feeds/qmodem/qmodem ]; then
+            echo "❌ package/feeds 缺失：feeds install -a 未生效，中止构建"
+            exit 1
+          fi
           make defconfig
+          echo "== defconfig 后 CONFIG_PACKAGE_*=y: $(grep -c '^CONFIG_PACKAGE_.*=y$' .config) =="
+          grep -E '^CONFIG_PACKAGE_(luci|luci-base|luci-mod-admin-full|qmodem|momo|sing-box|curl|jq)=' .config || true
+          if ! grep -q '^CONFIG_PACKAGE_luci=y$' .config || ! grep -q '^CONFIG_PACKAGE_qmodem=y$' .config; then
+            echo "❌ make defconfig 后关键包丢失（luci/qmodem），中止构建"
+            exit 1
+          fi
           # qmodem/momo 是第三方 feed，官方下载站没有对应仓库目录（404）；从 distfeeds.list 生成里剔除，避免设备上 apk 报错
           sed -i 's/\$(foreach feed,\$(FEEDS_AVAILABLE), \\/$(foreach feed,$(filter-out qmodem momo,$(FEEDS_AVAILABLE)), \\/' include/feeds.mk
           grep -q 'filter-out qmodem momo' include/feeds.mk
@@ -107,6 +125,7 @@ jobs:
           mkdir -p $GITHUB_WORKSPACE/firmware_collection
           cp -fv openwrt/bin/targets/mediatek/filogic/*nradio_c8-660* $GITHUB_WORKSPACE/firmware_collection/ || true
           cp -fv openwrt/bin/targets/mediatek/filogic/sha256sums $GITHUB_WORKSPACE/firmware_collection/ || true
+          cp -fv openwrt/bin/targets/mediatek/filogic/config.buildinfo $GITHUB_WORKSPACE/firmware_collection/ || true
           ls -la $GITHUB_WORKSPACE/firmware_collection
 
       - name: 🪄 Upload Binaries (Artifacts)
@@ -134,6 +153,7 @@ jobs:
           - \`openwrt-mediatek-filogic-nradio_c8-660-squashfs-factory.bin\` — 原厂 U-Boot 恢复/刷写
           - \`openwrt-mediatek-filogic-nradio_c8-660-squashfs-sysupgrade.bin\` — OpenWrt 系统升级
           - \`openwrt-mediatek-filogic-nradio_c8-660-initramfs-kernel.bin\` — RAM 试机
+          - \`config.buildinfo\` — 本次构建最终 .config 摘要（核对用）
           EOF
 
       - name: 📤 Upload to Release
